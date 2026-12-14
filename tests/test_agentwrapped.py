@@ -59,6 +59,25 @@ def test_compute():
     assert w.longest_session_min == 10
 
 
+def test_claude_tokens_counted_once_per_response(tmp_path):
+    from agentwrapped.agentlogs import all_events
+    # One API response split into three transcript lines, each repeating the same usage.
+    usage = {"input_tokens": 10, "output_tokens": 100, "cache_creation_input_tokens": 5}
+    blocks = [{"type": "thinking", "thinking": "hm"}, {"type": "text", "text": "ok"},
+              {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "ls"}}]
+    rows = [{"type": "assistant", "timestamp": "2026-03-01T10:00:0%dZ" % i, "sessionId": "s", "requestId": "req_1",
+             "message": {"id": "msg_1", "model": "m", "content": [b], "usage": usage}} for i, b in enumerate(blocks)]
+    rows.append({"type": "assistant", "timestamp": "2026-03-01T10:00:09Z", "sessionId": "s", "requestId": "req_2",
+                 "message": {"id": "msg_2", "model": "m", "content": [{"type": "text", "text": "done"}],
+                             "usage": {"input_tokens": 1, "output_tokens": 2}}})
+    d = tmp_path / "projects" / "-x"
+    d.mkdir(parents=True)
+    (d / "s.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    events = list(all_events({"claude": tmp_path / "projects"}))
+    assert sum(e.tokens for e in events) == 115 + 3
+    assert [e.command for e in events if e.kind == "command"] == ["ls"]
+
+
 @pytest.mark.parametrize("attrs,title", [
     ({"night_share": 0.5}, "The Night Shift"),
     ({"thanks": 30}, "The Polite One"),
