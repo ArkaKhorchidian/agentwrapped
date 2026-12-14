@@ -100,5 +100,17 @@ def test_cli_and_card(tmp_path, monkeypatch, capsys):
     assert cli.main(["--no-anim", "--no-card", "--year", "1999"]) == 1
 
 
+@pytest.mark.parametrize("name", ["card", "card.txt"])
+def test_card_without_image_extension_is_png(tmp_path, name):
+    from PIL import Image
+    from agentwrapped.stats import Wrapped
+    w = Wrapped(Y, prompts=10, commands=5)
+    w.persona = persona(w)
+    out = cli.make_card(w, tmp_path / name)
+    assert out.exists()
+    with Image.open(out) as im:
+        assert im.format == "PNG" and im.size == (1200, 675)
+
+
 def test_human():
     assert [cli.human(x) for x in (999, 12_345, 235_038, 1_500_000, 264_700_000)] == ["999", "12.3k", "235k", "1.5M", "265M"]

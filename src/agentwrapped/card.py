@@ -91,5 +91,8 @@ def render(path: str | Path, *, brand: str, year_label: str, persona: str, tagli
     d.text((W - 64 - fw - 18, H - 74), footer, font=ff, fill=(20, 16, 34))
 
     path = Path(path)
-    img.save(path, optimize=True)
+    # The card is a PNG. Only let Pillow pick the format from the extension when it knows the extension;
+    # otherwise ("--card me", "--card card.txt") it raises ValueError instead of saving.
+    fmt = None if path.suffix.lower() in Image.registered_extensions() else "PNG"
+    img.save(path, format=fmt, optimize=True)
     return path
