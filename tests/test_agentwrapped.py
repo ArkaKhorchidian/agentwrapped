@@ -25,6 +25,17 @@ def test_patterns():
     assert THANKS.search("perfect, thank you!") and not THANKS.search("pretty good")
 
 
+def test_parse_ts_any_fraction_precision():
+    from agentwrapped.agentlogs import parse_ts
+    base = parse_ts("2026-03-01T10:00:00Z")
+    assert base is not None
+    for s, frac in [("2026-03-01T10:00:00.5Z", 0.5), ("2026-03-01T10:00:00.12Z", 0.12),
+                    ("2026-03-01T10:00:00.123Z", 0.123), ("2026-03-01T10:00:00.1234567+00:00", 0.123456),
+                    ("2026-03-01T10:00:00.123456789Z", 0.123456)]:
+        assert parse_ts(s) == pytest.approx(base + frac, abs=1e-5), s
+    assert parse_ts("not a time") is None
+
+
 def test_programs():
     assert programs("cd app && npm test | tee log") == ["npm", "tee"]
     assert programs("python3 - <<'EOF'\nprint(1)\nEOF\nls") == ["python3", "ls"]
