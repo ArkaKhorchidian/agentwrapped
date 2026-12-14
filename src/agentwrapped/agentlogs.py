@@ -81,7 +81,10 @@ def _prompt_text(content) -> str:
     return ""
 
 
-def claude_events(path: Path) -> Iterator[Event]:
+def claude_events(path: Path, seen_usage: set | None = None) -> Iterator[Event]:
+    """Events from one Claude Code transcript. `seen_usage` collects the API responses whose tokens were already
+    counted, so they're counted once across files too."""
+    seen_usage = set() if seen_usage is None else seen_usage
     for d in _jsonl(path):
         typ = d.get("type")
         if typ not in ("user", "assistant"):
@@ -100,6 +103,14 @@ def claude_events(path: Path) -> Iterator[Event]:
             continue
         usage = msg.get("usage") or {}
         tokens = sum(int(usage.get(k) or 0) for k in ("input_tokens", "output_tokens", "cache_creation_input_tokens"))
+        # Claude Code writes one transcript line per content block (thinking, text, each tool call) of a response,
+        # and repeats the response's full usage on every one of them: count it once per response.
+        if tokens and msg.get("id"):
+            key = (msg["id"], d.get("requestId"))
+            if key in seen_usage:
+                tokens = 0
+            else:
+                seen_usage.add(key)
         model = msg.get("model") or ""
         first = True
         for b in content if isinstance(content, list) else []:
@@ -335,6 +346,7 @@ def session_files(roots: dict[str, Path] | None = None) -> list[tuple[str, Path]
 
 def all_events(roots: dict[str, Path] | None = None, since: float | None = None) -> Iterator[Event]:
     projects = gemini_projects()
+    seen_usage: set = set()
     for agent, path in session_files(roots):
         try:
             if since and path.stat().st_mtime < since:
@@ -342,7 +354,7 @@ def all_events(roots: dict[str, Path] | None = None, since: float | None = None)
         except OSError:
             continue
         if agent == "claude":
-            it = claude_events(path)
+            it = claude_events(path, seen_usage)
         elif agent == "codex":
             it = codex_events(path)
         else:
