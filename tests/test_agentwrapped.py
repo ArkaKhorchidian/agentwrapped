@@ -133,3 +133,5 @@ def test_card_without_image_extension_is_png(tmp_path, name):
 
 def test_human():
     assert [cli.human(x) for x in (999, 12_345, 235_038, 1_500_000, 264_700_000)] == ["999", "12.3k", "235k", "1.5M", "265M"]
+    # values that round up across a boundary
+    assert [cli.human(x) for x in (99_960, 999_950, 999_999_999)] == ["100k", "1.0M", "1.0B"]
