@@ -20,10 +20,14 @@ DIM = "#a09cbe"
 
 
 def human(n: int) -> str:
-    for size, unit in ((1e9, "B"), (1e6, "M"), (1e3, "k")):
+    units = ((1e9, "B"), (1e6, "M"), (1e3, "k"))
+    for i, (size, unit) in enumerate(units):
         if n >= size * (10 if unit == "k" else 1):
             v = n / size
-            return f"{v:.0f}{unit}" if v >= 100 else f"{v:.1f}{unit}"
+            s = f"{v:.0f}" if v >= 99.95 else f"{v:.1f}"
+            if float(s) >= 1000 and i:  # rounded up into the next unit: 999,950 is "1.0M", not "1000k"
+                return f"{n / units[i - 1][0]:.1f}{units[i - 1][1]}"
+            return s + unit
     return f"{n:,}"
 
 
