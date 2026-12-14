@@ -96,12 +96,22 @@ def make_card(w: Wrapped, path: Path) -> Path:
                        footer="uvx agentwrapped", accent=(255, 138, 61), top=(36, 18, 30), bottom=(10, 8, 16))
 
 
+def positive_float(s: str) -> float:
+    try:
+        v = float(s)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a number: {s!r}")
+    if not v > 0:  # also rejects nan
+        raise argparse.ArgumentTypeError(f"must be a positive number, got {s}")
+    return v
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="agentwrapped", description="Spotify Wrapped for your AI coding agents: your "
                                 "year with Claude Code, Codex and Gemini CLI, from the logs on your machine.")
     p.add_argument("--year", type=int, default=date.today().year)
     p.add_argument("--no-anim", action="store_true", help="skip the animated story")
-    p.add_argument("--speed", type=float, default=1.0, help="animation speed multiplier")
+    p.add_argument("--speed", type=positive_float, default=1.0, help="animation speed multiplier")
     p.add_argument("--card", type=Path, help="share card path (default ./agentwrapped-<year>.png)")
     p.add_argument("--no-card", action="store_true")
     p.add_argument("-V", "--version", action="version", version=f"agentwrapped {__version__}")

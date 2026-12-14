@@ -41,6 +41,14 @@ def test_programs():
     assert programs("python3 - <<'EOF'\nprint(1)\nEOF\nls") == ["python3", "ls"]
 
 
+@pytest.mark.parametrize("speed", ["0", "-1", "nan", "fast"])
+def test_speed_must_be_positive(speed, capsys):
+    with pytest.raises(SystemExit) as e:
+        cli.main(["--no-anim", "--no-card", "--speed", speed])
+    assert e.value.code == 2
+    assert "--speed" in capsys.readouterr().err
+
+
 def test_longest_run():
     d = [date(Y, 1, 1), date(Y, 1, 2), date(Y, 1, 3), date(Y, 1, 5), date(Y, 1, 5)]
     assert longest_run(d) == (3, date(Y, 1, 1), date(Y, 1, 3))
